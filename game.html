@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#101a20">
+<meta name="apple-mobile-web-app-title" content="SUPER WAR">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+
+<title>SUPER MODERN WAR - PWA v0.9</title>
+<style>
+:root{color-scheme:dark;--bg:#101a20;--panel:#1b2a32;--line:#45606a;--gold:#f4cf73;--text:#e8f0df}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;touch-action:none}
+#app{height:100dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,#17262d,#0d171c)}
+header{min-height:54px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #31464d;background:#1b2a32;box-shadow:0 3px 0 #0a1115}
+.brand{font-weight:900;letter-spacing:1px;color:var(--gold);font-size:clamp(13px,2.2vw,20px);text-shadow:2px 2px #5a3822}
+.sub{font-size:10px;color:#a9c0bd;margin-top:3px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;font-size:11px}
+.stat{padding:6px 8px;border:1px solid #587078;background:#101b20;border-radius:4px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:8px;padding:8px;flex:1;min-height:0}
+#mapWrap{position:relative;min-width:0;min-height:0;border:3px solid #536a69;background:#172d31;box-shadow:inset 0 0 0 3px #0c171b;overflow:hidden;border-radius:4px}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#mapHint{position:absolute;left:9px;top:8px;background:#101b20d9;border:1px solid #52666a;padding:5px 7px;font-size:10px;color:#c5d5c9;pointer-events:none}
+#side{
+ display:flex;flex-direction:column;gap:8px;min-height:0;
+ overflow-y:auto;overflow-x:hidden;max-height:100%;
+ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+ touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#607982 #17272d;
+ padding:0 3px 8px 0;
+}
+#side>.panel{flex:0 0 auto}
+#productionPanel{scroll-margin-bottom:12px}
+
+.panel{border:2px solid #49616a;background:linear-gradient(180deg,#24363e,#18272e);padding:10px;box-shadow:3px 3px 0 #091115;border-radius:3px}
+.panel h2{font-size:12px;color:var(--gold);margin:0 0 9px;border-bottom:1px solid #536b70;padding-bottom:6px;letter-spacing:1px}
+#unitName{font-size:16px;font-weight:900;margin:2px 0 7px}
+.team{font-size:10px;padding:3px 6px;display:inline-block;border:1px solid #7da6b7;border-radius:3px;margin-bottom:8px}
+.blue{color:#9edcff;border-color:#4b9fca}.red{color:#ffaaa0;border-color:#c85c55}
+.infoGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.info{background:#101c21;padding:7px;border:1px solid #3e555d}
+.info small{display:block;color:#93aaa8;font-size:9px}.info b{font-size:14px;color:#f0e5bb}
+#description{font-size:11px;line-height:1.55;color:#b9cbc4;min-height:50px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{font:inherit;color:#eaf2df;background:linear-gradient(#3a5961,#263d45);border:2px solid #67818a;border-radius:3px;padding:9px 6px;font-size:11px;font-weight:800;box-shadow:0 3px 0 #0a1418;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #0a1418}
+button.secondary{background:linear-gradient(#35434a,#222e34)}
+button.attack{background:linear-gradient(#8b493d,#5d2e2a);border-color:#d28a75;color:#fff0dc}
+button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.45)}
+#battleModal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,13,.78)}
+#battleModal.show{display:flex}
+#battleCard{width:min(440px,100%);border:3px solid #c3a568;background:linear-gradient(180deg,#263a40,#142329);padding:16px;box-shadow:0 8px 30px #000;border-radius:5px}
+#battleTitle{color:#f2d48b;font-weight:900;font-size:17px;letter-spacing:1px;margin-bottom:12px}
+#battleBody{font-size:13px;line-height:1.8;color:#e4eee1;white-space:pre-line;margin-bottom:14px}
+.battleBar{height:9px;background:#10191d;border:1px solid #60747a;margin:4px 0 9px}
+.battleFill{height:100%;background:#8bbd8a;width:100%}
+#battleClose{width:100%}
+footer{padding:7px 10px calc(7px + env(safe-area-inset-bottom));border-top:2px solid #31464d;background:#1b2a32;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#a9bfba}
+#status{color:#f0d78d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){
+ header{min-height:48px}.sub{display:none}.stats{font-size:9px;gap:4px}.stat{padding:5px}
+ main{grid-template-columns:minmax(0,1fr) 174px;gap:5px;padding:5px}
+ .panel{padding:7px}.panel h2{font-size:10px}.info{padding:5px}#productionPanel select{padding:7px}#unitName{font-size:13px}
+ button{font-size:10px;padding:8px 3px}#description{font-size:10px}
+}
+@media(max-width:480px){
+ main{grid-template-columns:minmax(0,1fr) 145px}
+ .stats .stat:nth-child(3){display:none}
+ .infoGrid{gap:3px}.info b{font-size:12px}
+}
+.pwa-links{display:flex;gap:6px;margin-top:5px}.pwa-links a{font-size:10px;color:#d8c27e;text-decoration:none;border:1px solid #536a70;border-radius:3px;padding:3px 7px;background:#101b20}.pwa-links a:active{background:#344b53}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div><div class="brand">★ SUPER MODERN WAR</div><div class="sub">TACTICAL COMMAND SYSTEM / PWA EDITION v0.9</div><div class="pwa-links"><a href="./index.html">⌂ HUB</a><a href="./editor.html">MAP EDITOR</a></div></div>
+ <div class="stats"><div class="stat">TURN <b id="turn">01</b></div><div class="stat">PHASE <b id="phaseLabel">PLAYER</b></div><div class="stat">BLUE FUNDS <b id="funds">12,500</b></div><div class="stat">RED FUNDS <b id="redFunds">7,500</b></div><div class="stat">SECTOR <b>WEST EUROPE</b></div></div>
+</header>
+<main>
+ <section id="mapWrap">
+  <canvas id="map" aria-label="ヘックス戦略マップ"></canvas>
+  <div id="mapHint">20 × 14 HEX / TAP T・I・F UNIT ICON</div>
+ </section>
+ <aside id="side">
+  <section class="panel">
+   <h2>UNIT INTELLIGENCE</h2>
+   <div id="unitName">部隊未選択</div>
+   <span id="team" class="team">SELECT A UNIT</span>
+   <div class="infoGrid">
+    <div class="info"><small>UNIT TYPE</small><b id="type">---</b></div>
+    <div class="info"><small>HP</small><b id="hp">---</b></div>
+    <div class="info"><small>MOVE</small><b id="move">---</b></div>
+    <div class="info"><small>POSITION</small><b id="pos">---</b></div>
+    <div class="info" style="grid-column:1/-1"><small>MOVE STATUS</small><b id="moveStatus">---</b></div>
+   </div>
+  </section>
+  <section class="panel">
+   <h2>TERRAIN DATA</h2>
+   <div id="terrainName" style="font-size:15px;font-weight:900;margin-bottom:6px">未選択</div>
+   <div id="description">青軍の部隊を選択すると移動範囲が青く表示されます。青いマスをタップして移動してください。</div>
+  </section>
+  <section class="panel">
+   <h2>COMMAND</h2>
+   <div class="controls">
+    <button id="centerBtn">MAP CENTER</button>
+    <button id="zoomIn">ZOOM ＋</button>
+    <button id="zoomOut">ZOOM －</button>
+    <button id="resetBtn" class="secondary">RESET VIEW</button>
+    <button id="attackBtn" class="attack" style="grid-column:1/-1" disabled>ATTACK / 攻撃</button>
+    <button id="endTurn" style="grid-column:1/-1;background:linear-gradient(#80663b,#59472d);border-color:#c6a86b;color:#fff1c5">END TURN ▶ 敵軍フェイズ</button>
+    <button id="resetMoves" class="secondary" style="grid-column:1/-1">RESET MOVES (TEST)</button>
+   </div>
+  </section>
+  <section class="panel" id="territoryPanel">
+   <h2>TERRITORY / 領土支配</h2>
+   <div style="font-size:10px;line-height:1.7;color:#c5d5ce">
+    <div>BLUE 都市 <b id="blueCities">1</b> ／ 空港 <b id="blueAirports">1</b></div>
+    <div>RED 都市 <b id="redCities">1</b> ／ 空港 <b id="redAirports">1</b></div>
+    <div>中立都市 <b id="neutralCities">1</b></div>
+    <div style="border-top:1px solid #435b62;margin-top:5px;padding-top:5px">次ターン収入 <b id="incomePreview">+2,000</b></div>
+   </div>
+  </section>
+  <section class="panel" id="productionPanel">
+   <h2>PRODUCTION / 兵器生産</h2>
+   <div style="font-size:10px;color:#b9cbc4;line-height:1.5;margin-bottom:7px">自軍の都市・空港付近で部隊を生産します。1ターン1部隊まで。</div>
+   <select id="unitProduction" style="width:100%;padding:9px;background:#101c21;color:#e8f0df;border:1px solid #60777d;border-radius:3px;font:inherit;font-size:11px;margin-bottom:7px">
+    <option value="infantry">歩兵　2,500</option>
+    <option value="tank">戦車　5,000</option>
+    <option value="fighter">戦闘機　6,000</option>
+   </select>
+   <button id="produceBtn" style="width:100%;background:linear-gradient(#426c58,#294838);border-color:#83b99a">PRODUCE / 生産</button>
+   <div id="economyInfo" style="font-size:10px;color:#b9cbc4;line-height:1.5;margin-top:7px">次ターン収入：+2,000</div>
+  </section>
+
+  <section class="panel" id="savePanel">
+   <h2>SAVE / LOAD / GAME DATA</h2>
+   <div class="controls">
+    <button id="saveBtn" style="grid-column:1/-1;background:linear-gradient(#426c58,#294838);border-color:#83b99a">SAVE GAME / 保存</button>
+    <button id="loadBtn">LOAD GAME / 読込</button>
+    <button id="newGameBtn" class="secondary">NEW GAME / 新規</button>
+    <button id="exportBtn">EXPORT / 書出</button>
+    <button id="importBtn">IMPORT SAVE / 読込</button>
+    <button id="scenarioBtn" style="grid-column:1/-1;background:linear-gradient(#4a6680,#2b4356)">LOAD MAP SCENARIO / マップ導入</button>
+   </div>
+   <input id="importFile" type="file" accept=".json,application/json" style="display:none">
+   <input id="scenarioFile" type="file" accept=".json,application/json" style="display:none">
+   <div id="saveInfo" style="font-size:10px;color:#b9cbc4;line-height:1.5;margin-top:7px">自動保存：準備中</div>
+  </section>
+  <section class="panel" style="flex:1">
+   <h2>FIELD REPORT</h2>
+   <div style="font-size:10px;line-height:1.65;color:#b9cbc4">
+    <div>● BLUE FORCE : <b id="blueCount">0</b></div>
+    <div>● RED FORCE : <b id="redCount">0</b></div>
+    <hr style="border:0;border-top:1px solid #435b62;margin:8px 0">
+    <div>操作：マップをドラッグして移動。</div>
+    <div>ピンチまたは＋／－で拡大縮小。</div>
+    <div>青・赤の丸い T（戦車）/ I（歩兵）/ F（戦闘機）をタップして選択。</div><div>PRODUCTIONで兵器を生産。収入は領土で変化。</div><div>都市・空港は歩兵か戦車で占領。航空機は占領できません。</div><div>領土の青・赤の色合いと施設のB/R/N表示が所有者です。</div>
+   </div>
+  </section>
+ </aside>
+</main>
+<footer><span id="status">SYSTEM READY — 部隊を選択してください。</span><span>BUILD 0.9.0 PWA</span></footer>
+</div>
+<div id="battleModal" role="dialog" aria-modal="true">
+ <div id="battleCard">
+  <div id="battleTitle">⚔ BATTLE REPORT</div>
+  <div id="battleBody"></div>
+  <button id="battleClose">CONTINUE / 戦闘終了</button>
+ </div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),wrap=document.getElementById('mapWrap');
+const COLS=20,ROWS=14, SQRT3=Math.sqrt(3);
+let W=0,H=0,hex=25,scale=1,offsetX=0,offsetY=0,selected=null,terrainSelected=null;
+const terrainNames={plain:'平原',forest:'森林',mountain:'山岳',sea:'海洋',city:'都市',airport:'空港'};
+const terrainColors={plain:'#718b58',forest:'#315c45',mountain:'#85877c',sea:'#315f79',city:'#9a805b',airport:'#6b7770'};
+const terrainDesc={plain:'移動しやすい平坦な地形。',forest:'森林地帯。地上部隊の隠蔽に適する。',mountain:'山岳地帯。地上部隊の移動が難しい。',sea:'海洋。艦船が活動する海域。',city:'都市。歩兵・戦車で占領すると毎ターン収入が増えます。',airport:'空港。占領すると航空・兵器生産拠点になり収入も増えます。'};
+const terrain=[];
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+ let t='plain';
+ if(r<2||r>11)t='sea';
+ if((c===5&&r>2&&r<11)||(c===6&&r>4&&r<9)||(c===14&&r>1&&r<6))t='forest';
+ if((c===9&&r>2&&r<6)||(c===10&&r>3&&r<7)||(c===16&&r>7&&r<12))t='mountain';
+ if((c===3&&r===5)||(c===11&&r===9)||(c===17&&r===4))t='city';
+ if((c===2&&r===8)||(c===15&&r===3))t='airport';
+ if((r===0&&c>2&&c<8)||(r===13&&c>12&&c<18))t='sea';
+ terrain.push(t);
+}
+const units=[
+ {id:1,name:'第1機甲大隊',kind:'戦車',team:'BLUE',hp:10,move:4,c:3,r:7,symbol:'T',moved:false,attacked:false},
+ {id:2,name:'第2歩兵連隊',kind:'歩兵',team:'BLUE',hp:10,move:3,c:4,r:9,symbol:'I',moved:false,attacked:false},
+ {id:3,name:'第3戦闘航空隊',kind:'戦闘機',team:'BLUE',hp:10,move:7,c:2,r:8,symbol:'F',moved:false,attacked:false},
+ {id:4,name:'第4機甲大隊',kind:'戦車',team:'BLUE',hp:10,move:4,c:7,r:10,symbol:'T',moved:false,attacked:false},
+ {id:5,name:'第21機甲旅団',kind:'戦車',team:'RED',hp:10,move:4,c:16,r:6,symbol:'T',moved:false,attacked:false},
+ {id:6,name:'第22歩兵連隊',kind:'歩兵',team:'RED',hp:10,move:3,c:17,r:8,symbol:'I',moved:false,attacked:false},
+ {id:7,name:'第23戦闘航空隊',kind:'戦闘機',team:'RED',hp:10,move:7,c:18,r:5,symbol:'F',moved:false,attacked:false},
+ {id:8,name:'第24機甲大隊',kind:'戦車',team:'RED',hp:10,move:4,c:14,r:9,symbol:'T',moved:false,attacked:false}
+];
+let reachable = new Map();
+let turnNumber=1, phase='PLAYER', aiBusy=false;
+let blueFunds=12500, redFunds=7500, productionUsed=false, nextUnitId=9;
+const facilities=[
+ {id:'west-city',name:'西部都市',kind:'city',c:3,r:5,owner:'BLUE'},
+ {id:'central-city',name:'中央都市',kind:'city',c:11,r:9,owner:'NEUTRAL'},
+ {id:'east-city',name:'東部都市',kind:'city',c:17,r:4,owner:'RED'},
+ {id:'west-airport',name:'西部空港',kind:'airport',c:2,r:8,owner:'BLUE'},
+ {id:'east-airport',name:'東部空港',kind:'airport',c:15,r:3,owner:'RED'}
+];
+const initialTerrain=[...terrain];
+const initialUnits=JSON.parse(JSON.stringify(units));
+const initialFacilities=JSON.parse(JSON.stringify(facilities));
+let initialBlueFunds=12500, initialRedFunds=7500; const initialTurn=1;
+const SAVE_KEY='superModernWar_save_v070';
+const baseIncome=500, cityIncome=1000, airportIncome=500;
+function getTeamIncome(team){
+ return baseIncome+facilities.filter(f=>f.owner===team).reduce((sum,f)=>sum+(f.kind==='city'?cityIncome:airportIncome),0);
+}
+function facilityAt(c,r){return facilities.find(f=>f.c===c&&f.r===r)||null;}
+function captureFacility(unit){
+ if(!unit||unit.kind==='戦闘機')return null;
+ const f=facilityAt(unit.c,unit.r);
+ if(!f||f.owner===unit.team)return null;
+ const previous=f.owner;f.owner=unit.team;
+ updateTerritoryUI();updateEconomyUI();draw();
+ return {facility:f,previous};
+}
+function territoryOwnerAt(c,r){
+ let nearest=null,best=Infinity,tied=false;
+ for(const f of facilities){
+  const d=hexDistance(c,r,f.c,f.r);
+  if(d<best){best=d;nearest=f;tied=false;}
+  else if(d===best)tied=true;
+ }
+ return best<=2&&!tied&&nearest?nearest.owner:'NEUTRAL';
+}
+function updateTerritoryUI(){
+ const count=(team,kind)=>facilities.filter(f=>f.owner===team&&f.kind===kind).length;
+ document.getElementById('blueCities').textContent=count('BLUE','city');
+ document.getElementById('blueAirports').textContent=count('BLUE','airport');
+ document.getElementById('redCities').textContent=count('RED','city');
+ document.getElementById('redAirports').textContent=count('RED','airport');
+ document.getElementById('neutralCities').textContent=count('NEUTRAL','city');
+ document.getElementById('incomePreview').textContent='+'+getTeamIncome('BLUE').toLocaleString('ja-JP');
+}
+function makeSaveData(){
+ return {game:'SUPER_MODERN_WAR',saveVersion:1,build:'0.7.0',savedAt:new Date().toISOString(),
+  turnNumber,phase:'PLAYER',blueFunds,redFunds,productionUsed,nextUnitId,
+  units:JSON.parse(JSON.stringify(units)),facilities:JSON.parse(JSON.stringify(facilities)),terrain:[...terrain]};
+}
+function saveLocalState(showMessage=false){
+ if(phase!=='PLAYER'||aiBusy)return false;
+ try{
+  localStorage.setItem(SAVE_KEY,JSON.stringify(makeSaveData()));
+  const info=document.getElementById('saveInfo');
+  if(info)info.textContent=`自動保存済み：${new Date().toLocaleString('ja-JP')}`;
+  if(showMessage)setStatus('ゲームをこの端末のブラウザに保存しました。');
+  return true;
+ }catch(err){
+  const info=document.getElementById('saveInfo');
+  if(info)info.textContent='端末内保存が利用できません。EXPORTでファイル保存してください。';
+  if(showMessage)setStatus('端末内保存に失敗しました。EXPORTをお試しください。');
+  return false;
+ }
+}
+function applySaveData(data){
+ if(!data||data.game!=='SUPER_MODERN_WAR'||!Array.isArray(data.units)||!Array.isArray(data.facilities)||
+    !Number.isFinite(data.turnNumber)||!Number.isFinite(data.blueFunds)||!Number.isFinite(data.redFunds)){
+  setStatus('セーブデータの形式が正しくありません。');return false;
+ }
+ units.splice(0,units.length,...JSON.parse(JSON.stringify(data.units)));
+ facilities.splice(0,facilities.length,...JSON.parse(JSON.stringify(data.facilities)));
+ if(Array.isArray(data.terrain)&&data.terrain.length===COLS*ROWS)terrain.splice(0,terrain.length,...data.terrain);
+ turnNumber=Math.max(1,Math.floor(data.turnNumber));
+ blueFunds=Math.max(0,Math.floor(data.blueFunds));redFunds=Math.max(0,Math.floor(data.redFunds));
+ productionUsed=!!data.productionUsed;
+ nextUnitId=Number.isFinite(data.nextUnitId)?data.nextUnitId:(Math.max(0,...units.map(u=>u.id||0))+1);
+ phase='PLAYER';aiBusy=false;selected=null;terrainSelected=null;reachable.clear();
+ updateTurnDisplay();updatePanel();updateEconomyUI();updateTerritoryUI();draw();
+ setStatus(`ゲームをロードしました（ターン ${turnNumber}）。`);
+ saveLocalState(false);return true;
+}
+function loadLocalState(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);
+  if(!raw){setStatus('端末内にセーブデータがありません。EXPORTしたファイルがあればIMPORTしてください。');return;}
+  applySaveData(JSON.parse(raw));
+ }catch(err){setStatus('セーブデータを読み込めませんでした。');}
+}
+function exportSaveFile(){
+ const blob=new Blob([JSON.stringify(makeSaveData(),null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=`super-modern-war-save-turn-${String(turnNumber).padStart(3,'0')}.json`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ setStatus('セーブファイルを書き出しました。ファイルアプリ等に保存してください。');
+}
+function importSaveFile(file){
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{try{applySaveData(JSON.parse(reader.result));}catch(err){setStatus('正しいセーブJSONファイルを選択してください。');}};
+ reader.onerror=()=>setStatus('ファイルの読み込みに失敗しました。');
+ reader.readAsText(file);
+}
+
+function importScenarioFile(file){
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const d=JSON.parse(reader.result);
+   if(d.format!=='SMW_SCENARIO_V1'||d.cols!==COLS||d.rows!==ROWS||
+      !Array.isArray(d.terrain)||d.terrain.length!==COLS*ROWS||
+      !Array.isArray(d.units)||!Array.isArray(d.facilities)){
+    setStatus('マップデータの形式またはサイズが対応していません（20×14専用）。');return;
+   }
+   const allowed=['plain','forest','mountain','sea'];
+   if(!d.terrain.every(t=>allowed.includes(t))||
+      !d.units.every(u=>['BLUE','RED'].includes(u.team)&&['戦車','歩兵','戦闘機'].includes(u.kind)&&Number.isInteger(u.c)&&Number.isInteger(u.r)&&u.c>=0&&u.c<COLS&&u.r>=0&&u.r<ROWS)||
+      !d.facilities.every(f=>['city','airport'].includes(f.kind)&&['BLUE','RED','NEUTRAL'].includes(f.owner)&&Number.isInteger(f.c)&&Number.isInteger(f.r)&&f.c>=0&&f.c<COLS&&f.r>=0&&f.r<ROWS)){
+    setStatus('地形・部隊・施設データに不正な値があります。');return;
+   }
+   if(!confirm(`「${d.name||'カスタムマップ'}」を読み込みますか？\\n現在のゲーム状態は置き換わります。`))return;
+   terrain.splice(0,terrain.length,...d.terrain);
+   facilities.splice(0,facilities.length,...JSON.parse(JSON.stringify(d.facilities)));
+   for(const f of facilities)terrain[f.r*COLS+f.c]=f.kind;
+   units.splice(0,units.length,...JSON.parse(JSON.stringify(d.units)));
+   initialTerrain.splice(0,initialTerrain.length,...terrain);
+   initialFacilities.splice(0,initialFacilities.length,...JSON.parse(JSON.stringify(d.facilities)));
+   initialUnits.splice(0,initialUnits.length,...JSON.parse(JSON.stringify(d.units)));
+   blueFunds=Math.max(0,Number(d.blueFunds)||12500);redFunds=Math.max(0,Number(d.redFunds)||7500);
+   initialBlueFunds=blueFunds;initialRedFunds=redFunds;
+   turnNumber=1;phase='PLAYER';aiBusy=false;productionUsed=false;
+   nextUnitId=Math.max(0,...units.map(u=>u.id||0))+1;
+   selected=null;terrainSelected=null;reachable.clear();
+   updateTurnDisplay();updatePanel();updateEconomyUI();updateTerritoryUI();resize();
+   saveLocalState(false);setStatus(`マップ「${d.name||'カスタムマップ'}」を読み込みました。NEW GAMEでこのマップを再スタートできます。`);
+  }catch(err){setStatus('マップファイルを読み込めませんでした。');}
+ };
+ reader.onerror=()=>setStatus('マップファイルの読み込みに失敗しました。');
+ reader.readAsText(file);
+}
+function startNewGame(){
+ if(!confirm('現在のゲームを終了して、新しいゲームを開始しますか？\\n必要なら先にEXPORTでセーブファイルを保存してください。'))return;
+ terrain.splice(0,terrain.length,...initialTerrain);
+ units.splice(0,units.length,...JSON.parse(JSON.stringify(initialUnits)));
+ facilities.splice(0,facilities.length,...JSON.parse(JSON.stringify(initialFacilities)));
+ turnNumber=initialTurn;phase='PLAYER';aiBusy=false;blueFunds=initialBlueFunds;redFunds=initialRedFunds;
+ productionUsed=false;nextUnitId=9;selected=null;terrainSelected=null;reachable.clear();
+ updateTurnDisplay();updatePanel();updateEconomyUI();updateTerritoryUI();resize();
+ saveLocalState(false);setStatus('新しいゲームを開始しました。');
+}
+
+const productionCatalog={
+ infantry:{kind:'歩兵',name:'新編歩兵連隊',symbol:'I',move:3,cost:2500},
+ tank:{kind:'戦車',name:'新編機甲大隊',symbol:'T',move:4,cost:5000},
+ fighter:{kind:'戦闘機',name:'新編戦闘航空隊',symbol:'F',move:7,cost:6000}
+};
+function updateEconomyUI(){
+ document.getElementById('funds').textContent=blueFunds.toLocaleString('ja-JP');
+ document.getElementById('redFunds').textContent=redFunds.toLocaleString('ja-JP');
+ const btn=document.getElementById('produceBtn');
+ const choice=productionCatalog[document.getElementById('unitProduction').value];
+ btn.disabled=phase!=='PLAYER'||aiBusy||productionUsed||blueFunds<choice.cost||!findProductionHex();
+ document.getElementById('economyInfo').textContent=
+  `次ターン収入：+${getTeamIncome('BLUE').toLocaleString('ja-JP')} ／ ${productionUsed?'このターンの生産は完了':`選択中の費用：${choice.cost.toLocaleString('ja-JP')}`}`;
+}
+function productionBases(){
+ return facilities.filter(f=>f.owner==='BLUE').map(f=>({c:f.c,r:f.r,label:f.name}));
+}
+function findProductionHex(){
+ for(const base of productionBases()){
+  const q=base.c-Math.floor(base.r/2);
+  for(const [dq,dr] of hexDirs){
+   const nr=base.r+dr,nq=q+dq,nc=nq+Math.floor(nr/2);
+   if(nc<0||nc>=COLS||nr<0||nr>=ROWS)continue;
+   if(terrain[idx(nc,nr)]==='sea')continue;
+   if(units.some(u=>u.c===nc&&u.r===nr))continue;
+   return {c:nc,r:nr,base:base.label};
+  }
+ }
+ return null;
+}
+function produceSelectedUnit(){
+ if(phase!=='PLAYER'||aiBusy||productionUsed)return;
+ const item=productionCatalog[document.getElementById('unitProduction').value];
+ const spawn=findProductionHex();
+ if(!spawn){setStatus('生産拠点の周囲に空きマスがありません。');updateEconomyUI();return;}
+ if(blueFunds<item.cost){setStatus('資金が不足しています。');updateEconomyUI();return;}
+ blueFunds-=item.cost;
+ const unit={
+  id:nextUnitId++,name:item.name,kind:item.kind,team:'BLUE',hp:10,move:item.move,
+  c:spawn.c,r:spawn.r,symbol:item.symbol,moved:true,attacked:true
+ };
+ units.push(unit);
+ productionUsed=true;selected=unit;terrainSelected={c:unit.c,r:unit.r};reachable.clear();
+ updatePanel();updateEconomyUI();draw();
+ setStatus(`${item.name}を${spawn.base}で生産しました。費用 ${item.cost.toLocaleString('ja-JP')}。次の自軍ターンから行動できます。`);
+}
+function findEnemyProductionHex(){
+ const bases=facilities.filter(f=>f.owner==='RED');
+ for(const base of bases){
+  const q=base.c-Math.floor(base.r/2);
+  for(const [dq,dr] of hexDirs){
+   const nr=base.r+dr,nq=q+dq,nc=nq+Math.floor(nr/2);
+   if(nc<0||nc>=COLS||nr<0||nr>=ROWS)continue;
+   if(terrain[idx(nc,nr)]==='sea')continue;
+   if(units.some(u=>u.c===nc&&u.r===nr))continue;
+   return {c:nc,r:nr,base:base.name};
+  }
+ }
+ return null;
+}
+function chooseEnemyProduction(){
+ const nearbyBlue=units.some(u=>u.team==='BLUE'&&units.some(e=>e.team==='RED'&&hexDistance(u.c,u.r,e.c,e.r)<=3));
+ if(nearbyBlue&&redFunds>=productionCatalog.tank.cost)return productionCatalog.tank;
+ if(redFunds>=productionCatalog.infantry.cost)return productionCatalog.infantry;
+ if(redFunds>=productionCatalog.tank.cost)return productionCatalog.tank;
+ if(redFunds>=productionCatalog.fighter.cost)return productionCatalog.fighter;
+ return null;
+}
+function produceEnemyUnit(){
+ const redCount=units.filter(u=>u.team==='RED').length;
+ if(redCount>=10)return null;
+ const item=chooseEnemyProduction(),spawn=findEnemyProductionHex();
+ if(!item||!spawn)return null;
+ if(redFunds<item.cost)return null;
+ redFunds-=item.cost;
+ const unit={
+  id:nextUnitId++,name:`補充${item.name}`,kind:item.kind,team:'RED',hp:10,move:item.move,
+  c:spawn.c,r:spawn.r,symbol:item.symbol,moved:true,attacked:true
+ };
+ units.push(unit);
+ return {unit,base:spawn.base,cost:item.cost};
+}
+function updateTurnDisplay(){document.getElementById('turn').textContent=String(turnNumber).padStart(2,'0');document.getElementById('phaseLabel').textContent=phase;document.getElementById('endTurn').disabled=phase!=='PLAYER'||aiBusy; if(document.getElementById('produceBtn'))updateEconomyUI();if(document.getElementById('territoryPanel'))updateTerritoryUI();}
+const hexDirs = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const keyOf = (c,r)=>`${c},${r}`;
+function movementCost(unit,c,r){
+ const t=terrain[idx(c,r)];
+ if(unit.kind==='戦闘機') return 1; // 航空部隊は地形コストを受けない簡易ルール
+ if(t==='sea') return Infinity;
+ if(t==='forest') return 2;
+ if(t==='mountain') return 3;
+ return 1;
+}
+function calculateReachable(unit){
+ const result=new Map(), frontier=[{c:unit.c,r:unit.r,cost:0}];
+ result.set(keyOf(unit.c,unit.r),0);
+ while(frontier.length){
+  frontier.sort((a,b)=>a.cost-b.cost);
+  const cur=frontier.shift();
+  if(cur.cost!==result.get(keyOf(cur.c,cur.r)))continue;
+  for(const [dq,dr] of hexDirs){
+   const q=cur.c-Math.floor(cur.r/2), nr=cur.r+dr, nq=q+dq;
+   const nc=nq+Math.floor(nr/2);
+   if(nc<0||nc>=COLS||nr<0||nr>=ROWS)continue;
+   const occupant=units.find(v=>v.c===nc&&v.r===nr);
+   if(occupant)continue;
+   const step=movementCost(unit,nc,nr),next=cur.cost+step;
+   if(!Number.isFinite(step)||next>unit.move)continue;
+   const k=keyOf(nc,nr);
+   if(!result.has(k)||next<result.get(k)){
+    result.set(k,next);frontier.push({c:nc,r:nr,cost:next});
+   }
+  }
+ }
+ result.delete(keyOf(unit.c,unit.r));
+ return result;
+}
+function refreshReachable(){
+ reachable.clear();
+ if(phase==='PLAYER'&&selected&&selected.team==='BLUE'&&!selected.moved)reachable=calculateReachable(selected);
+}
+function hexDistance(c1,r1,c2,r2){
+ const a={q:c1-Math.floor(r1/2),r:r1},b={q:c2-Math.floor(r2/2),r:r2};
+ const dq=a.q-b.q,dr=a.r-b.r;
+ return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;
+}
+function nearestBlueDistance(c,r){
+ const blues=units.filter(u=>u.team==='BLUE');
+ return blues.length?Math.min(...blues.map(u=>hexDistance(c,r,u.c,u.r))):Infinity;
+}
+function adjacentEnemies(unit){
+ return units.filter(v=>v.team!==unit.team&&hexDistance(unit.c,unit.r,v.c,v.r)===1);
+}
+function attackPower(unit){return unit.kind==='戦車'?3:(unit.kind==='戦闘機'?2:2);}
+function armorValue(unit){return unit.kind==='戦車'?1:(unit.kind==='戦闘機'?0:0);}
+function terrainDefense(unit){
+ const t=terrain[idx(unit.c,unit.r)];
+ if(unit.kind==='戦闘機')return 0;
+ return t==='mountain'||t==='city'?2:(t==='forest'?1:0);
+}
+function rollDamage(attacker,defender,isCounter=false){
+ const variance=Math.floor(Math.random()*2);
+ const counterPenalty=isCounter?1:0;
+ return Math.max(1,attackPower(attacker)+variance-counterPenalty-armorValue(defender)-terrainDefense(defender));
+}
+function showBattleReport(title,body){
+ document.getElementById('battleTitle').textContent=title;
+ document.getElementById('battleBody').textContent=body;
+ document.getElementById('battleModal').classList.add('show');
+}
+function resolveCombat(attacker,defender,showReport=true){
+ if(!units.includes(attacker)||!units.includes(defender))return null;
+ const defenderStart=defender.hp,attackerStart=attacker.hp;
+ const damageToDefender=rollDamage(attacker,defender);
+ defender.hp=Math.max(0,defender.hp-damageToDefender);
+ let damageToAttacker=0;
+ if(defender.hp>0){
+  damageToAttacker=rollDamage(defender,attacker);
+  attacker.hp=Math.max(0,attacker.hp-damageToAttacker);
+ }
+ const lines=[
+  `${attacker.name}（${attacker.kind}）の攻撃！`,
+  `→ ${defender.name} に ${damageToDefender} ダメージ`,
+  `敵耐久力：${defenderStart} → ${defender.hp}`,
+  damageToAttacker?`反撃！ ${attacker.name} に ${damageToAttacker} ダメージ`:'敵部隊は反撃できません。',
+  `自軍耐久力：${attackerStart} → ${attacker.hp}`
+ ];
+ if(defender.hp<=0){lines.push(`★ ${defender.name} は撃破されました。`);units.splice(units.indexOf(defender),1);}
+ if(attacker.hp<=0){lines.push(`★ ${attacker.name} は撃破されました。`);units.splice(units.indexOf(attacker),1);}
+ if(showReport)showBattleReport('⚔ BATTLE REPORT',lines.join('\\n'));
+ return {damageToDefender,damageToAttacker,defenderDestroyed:defender.hp<=0,attackerDestroyed:attacker.hp<=0,summary:lines.join(' / ')};
+}
+function performPlayerAttack(){
+ if(phase!=='PLAYER'||!selected||selected.team!=='BLUE'||selected.attacked)return;
+ const targets=adjacentEnemies(selected);
+ if(!targets.length){setStatus('攻撃できる敵部隊が隣接していません。');return;}
+ const target=targets.sort((a,b)=>a.hp-b.hp)[0];
+ const attacker=selected;
+ attacker.attacked=true;attacker.moved=true;
+ reachable.clear();
+ const result=resolveCombat(attacker,target,true);
+ if(!units.includes(attacker)){selected=null;}
+ else selected=attacker;
+ updatePanel();updateTurnDisplay();draw();
+ setStatus(result?result.summary:'戦闘終了');
+}
+function enemyAiMove(unit){
+ const options=calculateReachable(unit);
+ const objectives=facilities.filter(f=>f.owner!=='RED');
+ const objectiveDistance=(c,r)=>objectives.length?Math.min(...objectives.map(f=>hexDistance(c,r,f.c,f.r))):nearestBlueDistance(c,r);
+ let best=null,bestDist=objectiveDistance(unit.c,unit.r),bestCost=Infinity;
+ for(const [key,cost] of options){
+  const [c,r]=key.split(',').map(Number),d=objectiveDistance(c,r);
+  if(d<bestDist||(d===bestDist&&d<objectiveDistance(unit.c,unit.r)&&cost<bestCost)){
+   if(d<bestDist){bestDist=d;bestCost=cost;best={c,r,cost};}
+   else if(cost<bestCost){bestCost=cost;best={c,r,cost};}
+  }
+ }
+ if(best){
+  unit.c=best.c;unit.r=best.r;unit.moved=true;
+  const captured=captureFacility(unit);
+  if(captured)best.captured=captured.facility.name;
+  return best;
+ }
+ unit.moved=true;return null;
+}
+async function runEnemyPhase(){
+ if(phase!=='PLAYER'||aiBusy)return;
+ aiBusy=true;phase='ENEMY';selected=null;reachable.clear();updatePanel();updateTurnDisplay();draw();
+ setStatus('敵軍フェイズ — レッド連合が行動しています。');
+ const enemies=units.filter(u=>u.team==='RED');
+ for(const enemy of enemies){
+  if(!units.includes(enemy))continue;
+  let targets=adjacentEnemies(enemy).filter(v=>v.team==='BLUE');
+  if(!targets.length){
+   const moved=enemyAiMove(enemy);
+   if(moved)setStatus(`${enemy.name} が移動しました。`);
+   targets=adjacentEnemies(enemy).filter(v=>v.team==='BLUE');
+  }
+  if(targets.length){
+   const target=targets.sort((a,b)=>a.hp-b.hp)[0];
+   const result=resolveCombat(enemy,target,false);
+   if(result)setStatus(`敵軍 ${enemy.name} が攻撃：${result.summary}`);
+  }
+  enemy.moved=true;enemy.attacked=true;
+  updatePanel();draw();
+  await new Promise(resolve=>setTimeout(resolve,450));
+ }
+ const redIncome=getTeamIncome('RED'); redFunds+=redIncome;
+ const enemyProduction=produceEnemyUnit();
+ turnNumber++;
+ const income=getTeamIncome('BLUE'); blueFunds+=income; productionUsed=false;
+ units.filter(u=>u.team==='BLUE').forEach(u=>{u.moved=false;u.attacked=false;});
+ phase='PLAYER';aiBusy=false;selected=null;terrainSelected=null;reachable.clear();
+ updateTurnDisplay();updatePanel();draw();
+ updateTerritoryUI();updateEconomyUI();
+ setStatus(`ターン ${String(turnNumber).padStart(2,'0')} — プレイヤーフェイズ。青軍収入 +${income.toLocaleString('ja-JP')}。赤軍収入 +${redIncome.toLocaleString('ja-JP')}${enemyProduction?`／敵軍が${enemyProduction.unit.kind}を生産（${enemyProduction.cost.toLocaleString('ja-JP')}）`:''}。自軍の行動を開始してください。`);
+}
+const idx=(c,r)=>r*COLS+c;
+function axial(c,r){return {q:c-Math.floor(r/2),r};}
+function center(c,r){const a=axial(c,r);return {x:hex*SQRT3*(a.q+a.r/2),y:hex*1.5*a.r};}
+function poly(x,y,rad){ctx.beginPath();for(let i=0;i<6;i++){let a=Math.PI/180*(60*i-30);let px=x+rad*Math.cos(a),py=y+rad*Math.sin(a);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();}
+function resize(){
+ const dpr=Math.min(window.devicePixelRatio||1,2),rect=wrap.getBoundingClientRect();
+ W=rect.width;H=rect.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+ // 実際のヘックス座標の範囲を計算し、マップ全体の中心を表示領域の中心に合わせる
+ const minX=0, maxX=SQRT3*hex*(COLS-0.5);
+ const minY=0, maxY=hex*1.5*(ROWS-1);
+ const mapW=maxX-minX+SQRT3*hex, mapH=maxY-minY+2*hex;
+ const fit=Math.min((W-24)/mapW,(H-24)/mapH);
+ scale=Math.max(.35,Math.min(1.35,fit));
+ offsetX=(W-mapW*scale)/2 + (SQRT3*hex/2-minX)*scale;
+ offsetY=(H-mapH*scale)/2 + (hex-minY)*scale;
+ draw();
+}
+function screenPoint(c,r){const p=center(c,r);return{x:offsetX+p.x*scale,y:offsetY+p.y*scale};}
+function drawTerrain(t,x,y,rad){
+ ctx.save();ctx.translate(x,y);
+ if(t==='forest'){for(let k=-1;k<=1;k++){ctx.fillStyle='#214a39';ctx.beginPath();ctx.moveTo(k*rad*.42,-rad*.35);ctx.lineTo(k*rad*.42-rad*.23,rad*.2);ctx.lineTo(k*rad*.42+rad*.23,rad*.2);ctx.fill();}ctx.fillStyle='#b7a47a';ctx.fillRect(-2,rad*.12,4,rad*.28);}
+ else if(t==='mountain'){ctx.fillStyle='#c4c7b6';ctx.beginPath();ctx.moveTo(-rad*.65,rad*.35);ctx.lineTo(-rad*.15,-rad*.52);ctx.lineTo(rad*.12,-rad*.05);ctx.lineTo(rad*.38,-rad*.42);ctx.lineTo(rad*.72,rad*.35);ctx.fill();ctx.fillStyle='#6e7771';ctx.beginPath();ctx.moveTo(-rad*.15,-rad*.52);ctx.lineTo(-rad*.02,-rad*.15);ctx.lineTo(-rad*.25,-rad*.1);ctx.fill();}
+ else if(t==='city'){ctx.fillStyle='#d6c49a';ctx.fillRect(-rad*.48,-rad*.22,rad*.32,rad*.58);ctx.fillRect(-rad*.08,-rad*.48,rad*.38,rad*.84);ctx.fillRect(rad*.36,-rad*.12,rad*.2,rad*.48);ctx.fillStyle='#47575a';for(let x0=-rad*.4;x0<rad*.5;x0+=rad*.18)ctx.fillRect(x0,-rad*.1,3,4);}
+ else if(t==='airport'){ctx.fillStyle='#c4c5ae';ctx.fillRect(-rad*.7,-rad*.1,rad*1.4,rad*.2);ctx.fillStyle='#39494c';ctx.fillRect(-rad*.04,-rad*.56,rad*.08,rad*1.12);}
+ else if(t==='sea'){ctx.strokeStyle='#79b4c4';ctx.lineWidth=1.3;for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(-rad*.5,k*rad*.25);ctx.quadraticCurveTo(0,k*rad*.25-rad*.12,rad*.5,k*rad*.25);ctx.stroke();}}
+ else {ctx.strokeStyle='#a4b77b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-rad*.45,rad*.25);ctx.lineTo(rad*.4,-rad*.25);ctx.stroke();}
+ ctx.restore();
+}
+function drawUnit(u,x,y,rad){
+ const blue=u.team==='BLUE';ctx.save();ctx.translate(x,y);
+ ctx.fillStyle=blue?'#174e85':'#8a302e';ctx.strokeStyle=blue?'#a6ddff':'#ffc0a9';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(0,0,rad*.43,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.fillStyle=u.moved?'#c4c9c4':'#fff4d4';ctx.font=`bold ${Math.max(10,rad*.65)}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(u.symbol,0,1);
+ if(u.moved){ctx.fillStyle='#e6d28a';ctx.font=`bold ${Math.max(8,rad*.28)}px monospace`;ctx.fillText('✓',rad*.38,-rad*.35);}
+ ctx.restore();
+}
+function draw(){
+ if(!W||!H)return;ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#173238';ctx.fillRect(0,0,W,H);
+ // subtle grid background
+ for(let y=0;y<H;y+=24){ctx.strokeStyle='rgba(130,180,170,.035)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ const rad=hex*scale;
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+  const p=screenPoint(c,r),t=terrain[idx(c,r)];
+  if(p.x<-rad||p.x>W+rad||p.y<-rad||p.y>H+rad)continue;
+  poly(p.x,p.y,rad*.98);ctx.fillStyle=terrainColors[t];ctx.fill();
+  ctx.strokeStyle='#243e3d';ctx.lineWidth=1.2;ctx.stroke();
+  const areaOwner=territoryOwnerAt(c,r);
+  if(areaOwner==='BLUE'||areaOwner==='RED'){
+   poly(p.x,p.y,rad*.96);
+   ctx.fillStyle=areaOwner==='BLUE'?'rgba(35,125,205,.16)':'rgba(190,65,55,.16)';
+   ctx.fill();
+  }
+  drawTerrain(t,p.x,p.y,rad);
+  const facility=facilityAt(c,r);
+  if(facility){
+   poly(p.x,p.y,rad*.98);
+   ctx.strokeStyle=facility.owner==='BLUE'?'#73c5ff':(facility.owner==='RED'?'#ff8a72':'#e4d18d');
+   ctx.lineWidth=2.4;ctx.stroke();
+   ctx.fillStyle=facility.owner==='BLUE'?'#174e85':(facility.owner==='RED'?'#8a302e':'#75643b');
+   ctx.beginPath();ctx.arc(p.x+rad*.52,p.y-rad*.48,rad*.23,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#f5e7c5';ctx.lineWidth=1;ctx.stroke();
+   ctx.fillStyle='#fff4d4';ctx.font=`bold ${Math.max(7,rad*.25)}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(facility.owner==='BLUE'?'B':(facility.owner==='RED'?'R':'N'),p.x+rad*.52,p.y-rad*.48);
+  }
+  const moveCost=reachable.get(keyOf(c,r));
+  if(moveCost!==undefined){
+   poly(p.x,p.y,rad*.91);ctx.fillStyle='rgba(45,155,235,.48)';ctx.fill();
+   ctx.strokeStyle='#8bd5ff';ctx.lineWidth=1.8;ctx.stroke();
+   ctx.fillStyle='#f3fbff';ctx.font=`bold ${Math.max(9,rad*.35)}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(moveCost),p.x,p.y+rad*.48);
+  }
+  if(selected&&selected.team==='BLUE'&&adjacentEnemies(selected).some(v=>v.c===c&&v.r===r)){poly(p.x,p.y,rad*.91);ctx.strokeStyle='#ff8a72';ctx.lineWidth=3;ctx.stroke();}
+  if(selected&&selected.c===c&&selected.r===r){poly(p.x,p.y,rad*.96);ctx.strokeStyle='#ffe27b';ctx.lineWidth=3;ctx.stroke();}
+  if(terrainSelected&&terrainSelected.c===c&&terrainSelected.r===r&&!selected){poly(p.x,p.y,rad*.96);ctx.strokeStyle='#d8edbd';ctx.lineWidth=2;ctx.stroke();}
+ }
+ for(const u of units){const p=screenPoint(u.c,u.r);if(p.x>-rad&&p.x<W+rad&&p.y>-rad&&p.y<H+rad)drawUnit(u,p.x,p.y,rad);}
+}
+function setStatus(s){document.getElementById('status').textContent=s;}
+function updatePanel(){
+ const u=selected;
+ if(u){
+  document.getElementById('unitName').textContent=u.name;
+  const team=document.getElementById('team');team.textContent=u.team==='BLUE'?'BLUE FORCE / プレイヤー':'RED FORCE / 敵軍';team.className='team '+(u.team==='BLUE'?'blue':'red');
+  document.getElementById('type').textContent=u.kind;document.getElementById('hp').textContent=u.hp+'/10';document.getElementById('move').textContent=u.move+' HEX';document.getElementById('pos').textContent=`${u.c+1}, ${u.r+1}`;
+  document.getElementById('moveStatus').textContent=u.team!=='BLUE'?'敵軍部隊':(u.attacked?'攻撃済み':(u.moved?'移動済み':'移動可能'));
+  document.getElementById('description').textContent=`${u.team==='BLUE'?'友軍':'敵軍'}の${u.kind}部隊。${u.attacked?'このターンは攻撃済みです。':(u.moved?'移動済み。隣接する敵がいれば攻撃できます。':(u.team==='BLUE'?'青いマスへ移動するか、隣接する敵を攻撃できます。':'敵軍部隊です。'))}`;
+  const hereFacility=facilityAt(u.c,u.r);document.getElementById('terrainName').textContent=terrainNames[terrain[idx(u.c,u.r)]]+(hereFacility?` ／ ${hereFacility.owner==='BLUE'?'青軍':(hereFacility.owner==='RED'?'赤軍':'中立')}支配`: '');
+  setStatus(`${u.name} を選択中 — ${u.team==='BLUE'?'BLUE':'RED'} FORCE`);
+ }else{
+  document.getElementById('unitName').textContent='部隊未選択';document.getElementById('team').textContent='SELECT A UNIT';document.getElementById('team').className='team';
+  ['type','hp','move','pos','moveStatus'].forEach(id=>document.getElementById(id).textContent='---');
+  document.getElementById('description').textContent=terrainSelected?terrainDesc[terrain[idx(terrainSelected.c,terrainSelected.r)]]:'青軍の部隊を選択すると移動範囲が青く表示されます。青いマスをタップして移動してください。';
+  document.getElementById('terrainName').textContent=terrainSelected?terrainNames[terrain[idx(terrainSelected.c,terrainSelected.r)]]:'未選択';
+  setStatus('SYSTEM READY — 部隊を選択してください。');
+ }
+ const attackButton=document.getElementById('attackBtn');
+ attackButton.disabled=!(phase==='PLAYER'&&u&&u.team==='BLUE'&&!u.attacked&&adjacentEnemies(u).length>0);
+ document.getElementById('blueCount').textContent=units.filter(x=>x.team==='BLUE').length;
+ document.getElementById('redCount').textContent=units.filter(x=>x.team==='RED').length;
+ if(phase==='PLAYER'&&!aiBusy)saveLocalState(false);
+}
+function hitTest(x,y){
+ let best=null,bd=Infinity;
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p=screenPoint(c,r),d=Math.hypot(x-p.x,y-p.y);if(d<hex*scale*.9&&d<bd){best={c,r};bd=d;}}
+ return best;
+}
+let pointers=new Map(),drag=null,pinchStart=null,lastTap=0;
+canvas.addEventListener('pointerdown',e=>{
+ canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1)drag={x:e.clientX,y:e.clientY,ox:offsetX,oy:offsetY,moved:false};
+ if(pointers.size===2){const a=[...pointers.values()];pinchStart={dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),scale};drag=null;}
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2&&pinchStart){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);scale=Math.max(.45,Math.min(2.2,pinchStart.scale*d/pinchStart.dist));draw();return;}
+ if(drag&&pointers.size===1){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;offsetX=drag.ox+dx;offsetY=drag.oy+dy;draw();}
+});
+canvas.addEventListener('pointerup',e=>{
+ const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
+ if(pointers.size<2)pinchStart=null;
+ if(drag&&!drag.moved&&pointers.size===0){
+  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,cell=hitTest(x,y);
+  if(cell){
+   if(phase!=='PLAYER'||aiBusy){setStatus('敵軍フェイズ中です。');return;}
+   const occupant=units.find(v=>v.c===cell.c&&v.r===cell.r);
+   if(occupant){
+    terrainSelected=cell;selected=occupant;refreshReachable();updatePanel();draw();
+   }else if(selected&&selected.team==='BLUE'&&!selected.moved&&!selected.attacked&&reachable.has(keyOf(cell.c,cell.r))){
+    const cost=reachable.get(keyOf(cell.c,cell.r));
+    selected.c=cell.c;selected.r=cell.r;selected.moved=true;
+    reachable.clear();terrainSelected=cell;
+    const captured=captureFacility(selected);
+    updatePanel();updateEconomyUI();draw();
+    setStatus(captured?`${selected.name} が ${captured.facility.name} を占領しました！`:`${selected.name} が移動しました（移動コスト ${cost}）`);
+   }else{
+    terrainSelected=cell;
+    if(!selected){updatePanel();}
+    else if(!reachable.has(keyOf(cell.c,cell.r))){selected=null;reachable.clear();updatePanel();}
+    draw();
+   }
+  }
+ }
+ if(pointers.size===0)drag=null;
+});
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);drag=null;pinchStart=null;});
+canvas.addEventListener('wheel',e=>{e.preventDefault();scale=Math.max(.45,Math.min(2.2,scale*(e.deltaY<0?1.1:.9)));draw();},{passive:false});
+function zoom(f){scale=Math.max(.45,Math.min(2.2,scale*f));draw();}
+document.getElementById('zoomIn').onclick=()=>zoom(1.2);
+document.getElementById('zoomOut').onclick=()=>zoom(.83);
+document.getElementById('centerBtn').onclick=()=>{const minX=0,maxX=SQRT3*hex*(COLS-.5),minY=0,maxY=hex*1.5*(ROWS-1);const mapW=maxX-minX+SQRT3*hex,mapH=maxY-minY+2*hex;offsetX=(W-mapW*scale)/2+(SQRT3*hex/2-minX)*scale;offsetY=(H-mapH*scale)/2+(hex-minY)*scale;draw();};
+document.getElementById('resetBtn').onclick=()=>{resize();setStatus('VIEW RESET');};
+document.getElementById('resetMoves').onclick=()=>{if(phase!=='PLAYER'||aiBusy)return;units.forEach(u=>{u.moved=false;u.attacked=false;});refreshReachable();updatePanel();draw();setStatus('移動状態を初期化しました（テスト用）');};
+document.getElementById('produceBtn').onclick=()=>produceSelectedUnit();
+document.getElementById('unitProduction').onchange=()=>updateEconomyUI();
+document.getElementById('endTurn').onclick=()=>runEnemyPhase();
+document.getElementById('attackBtn').onclick=()=>performPlayerAttack();
+
+document.getElementById('saveBtn').onclick=()=>saveLocalState(true);
+document.getElementById('loadBtn').onclick=()=>loadLocalState();
+document.getElementById('newGameBtn').onclick=()=>startNewGame();
+document.getElementById('exportBtn').onclick=()=>exportSaveFile();
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('scenarioBtn').onclick=()=>document.getElementById('scenarioFile').click();
+document.getElementById('scenarioFile').onchange=e=>{importScenarioFile(e.target.files&&e.target.files[0]);e.target.value='';};
+document.getElementById('importFile').onchange=e=>{importSaveFile(e.target.files&&e.target.files[0]);e.target.value='';};
+document.getElementById('battleClose').onclick=()=>document.getElementById('battleModal').classList.remove('show');
+window.addEventListener('resize',resize);
+updateTurnDisplay();updatePanel();updateEconomyUI();updateTerritoryUI();resize();
+try{if(localStorage.getItem(SAVE_KEY)){loadLocalState();}else{saveLocalState(false);}}
+catch(err){document.getElementById('saveInfo').textContent='EXPORTでセーブファイルを保存してください。';}
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script>
+</body>
+</html>

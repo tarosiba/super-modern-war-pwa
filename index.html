@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SUPER WAR">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<title>SUPER MODERN WAR</title>
+<style>
+:root{color-scheme:dark;--bg:#101a20;--panel:#1b2a32;--line:#536a70;--gold:#f2ca70;--text:#e8f0df;--muted:#a9c0bd}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#29434a 0,#101a20 60%);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+main{max-width:760px;margin:0 auto;padding:34px 0 28px}
+.hero{text-align:center;padding:20px 12px 28px}
+.emblem{width:112px;height:112px;margin:0 auto 15px;border:3px solid #b99a55;border-radius:24px;background:linear-gradient(145deg,#263d45,#101a20);display:grid;place-items:center;box-shadow:0 10px 30px #0008}
+.emblem img{width:100%;height:100%;object-fit:contain}
+h1{font-size:clamp(23px,5vw,36px);letter-spacing:.04em;color:var(--gold);margin:0;text-shadow:2px 2px #503a20}
+.kicker{font:11px ui-monospace,monospace;color:var(--muted);letter-spacing:.16em;margin-top:8px}
+.version{display:inline-block;margin-top:13px;border:1px solid #657c7e;border-radius:4px;padding:5px 10px;color:#c8d8d0;font:11px ui-monospace,monospace}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{display:flex;flex-direction:column;gap:10px;padding:17px;background:linear-gradient(145deg,#263840,#19272d);border:2px solid var(--line);border-radius:8px;min-height:200px}
+.card h2{font-size:18px;margin:0;color:var(--gold)}
+.card p{font-size:13px;line-height:1.6;color:#c2d0ca;margin:0;flex:1}
+button,.launch{display:block;width:100%;border:1px solid #83b49a;border-radius:5px;padding:13px 10px;background:linear-gradient(#4d7a61,#2b503b);color:white;font-weight:800;text-align:center;text-decoration:none;font-size:14px}
+.secondary{background:linear-gradient(#405963,#263b44);border-color:#607981}
+.panel{margin-top:14px;padding:15px;background:#1b2a32;border:1px solid var(--line);border-radius:7px}
+.panel h3{font-size:13px;letter-spacing:.1em;color:var(--gold);margin:0 0 8px}
+.panel p,.panel li{font-size:12px;line-height:1.7;color:#c3d0cb}
+.panel p{margin:0 0 7px}.panel ol{padding-left:20px;margin:5px 0}
+.status{color:#f0d17e;font-size:12px;margin-top:12px;min-height:18px;text-align:center}
+footer{text-align:center;color:#819693;font:10px ui-monospace,monospace;padding:18px 0}
+@media(max-width:520px){.cards{grid-template-columns:1fr}.card{min-height:160px}main{padding-top:18px}}
+</style>
+</head>
+<body>
+<main>
+ <section class="hero">
+  <div class="emblem"><img src="./icons/icon-512.png" alt="SUPER MODERN WAR emblem"></div>
+  <h1>SUPER MODERN WAR</h1>
+  <div class="kicker">TACTICAL COMMAND SYSTEM</div>
+  <div class="version">PWA EDITION / BUILD 0.9.0</div>
+ </section>
+ <section class="cards">
+  <article class="card">
+   <h2>⚔ GAME</h2>
+   <p>ヘックス戦場で青軍を指揮。部隊移動、戦闘、都市占領、兵器生産、敵軍AIとのターン制戦闘。</p>
+   <a class="launch" href="./game.html">ゲームを起動</a>
+  </article>
+  <article class="card">
+   <h2>▦ MAP EDITOR</h2>
+   <p>平原・森林・山岳・海洋を描き、都市・空港・両軍の部隊を配置。オリジナルシナリオを作成。</p>
+   <a class="launch secondary" href="./editor.html">マップエディタを起動</a>
+  </article>
+ </section>
+ <section class="panel">
+  <h3>ADD TO IPAD HOME SCREEN</h3>
+  <p>iPadのSafariでこのページを開き、共有ボタンから「ホーム画面に追加」を選んでください。</p>
+  <ol><li>SafariでこのアプリのURLを開く</li><li>共有ボタン（四角と上矢印）を押す</li><li>「ホーム画面に追加」を選択</li><li>名前を確認して「追加」</li></ol>
+  <p>追加後はホーム画面のアイコンから起動できます。オフライン利用には、最初にオンラインで各画面を一度開いてください。</p>
+ </section>
+ <div class="status" id="status">SYSTEM READY — SELECT YOUR MODE</div>
+ <footer>SUPER MODERN WAR / PWA PROJECT 0.9</footer>
+</main>
+<script>
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./service-worker.js")
+   .then(()=>{document.getElementById("status").textContent="PWA READY — APP SHELL REGISTERED";})
+   .catch(()=>{document.getElementById("status").textContent="PWA INSTALL REQUIRES HTTPS HOSTING";});
+ });
+}
+</script>
+</body></html>

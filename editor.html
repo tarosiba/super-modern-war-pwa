@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101b20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SMW EDITOR">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<title>SUPER MODERN WAR - MAP EDITOR PWA v0.9</title>
+<style>
+:root{--bg:#101b20;--panel:#1c2b32;--line:#536a70;--gold:#f0c66b;--text:#e5e8dc;--muted:#a9b9b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+header{padding:12px 14px;background:#1c2c34;border-bottom:2px solid #536a70}
+h1{font-size:18px;color:var(--gold);margin:0 0 4px}header small{color:var(--muted);letter-spacing:.08em}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px;padding:10px;max-width:1500px;margin:auto}
+#mapWrap{background:#173238;border:3px solid #536a70;border-radius:5px;min-height:65vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{width:100%;height:100%;min-height:65vh;touch-action:pan-y}
+aside{display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 100px);overflow:auto;-webkit-overflow-scrolling:touch}
+.panel{background:linear-gradient(145deg,#263840,#1b292f);border:2px solid #536a70;border-radius:5px;padding:11px}
+h2{font:700 13px ui-monospace,monospace;letter-spacing:.1em;color:var(--gold);border-bottom:1px solid #536a70;padding-bottom:7px;margin:0 0 9px}
+label{display:block;font-size:12px;color:var(--muted);margin:7px 0 4px}
+select,input,button{font:600 13px system-ui;color:var(--text);background:#142228;border:1px solid #607981;border-radius:4px;padding:10px;width:100%;min-height:40px}
+button{background:linear-gradient(#405963,#263b44);font-weight:750;cursor:pointer}
+button.primary{background:linear-gradient(#4d7a61,#2b503b);border-color:#85b99a}
+button.warn{background:linear-gradient(#80613b,#4e3924);border-color:#c7a46b}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool.active{outline:2px solid var(--gold);background:#5c5032}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stats{font-size:12px;line-height:1.8;color:var(--muted)}
+#status{font-size:12px;color:#f1d58e;min-height:36px;padding:8px 2px}
+.note{font-size:11px;color:var(--muted);line-height:1.6}
+@media(max-width:800px){main{grid-template-columns:1fr}#mapWrap{min-height:56vh}canvas{min-height:56vh}aside{max-height:none;overflow:visible}header{position:sticky;top:0;z-index:3}}
+.pwa-links{display:flex;gap:7px;margin-top:8px}.pwa-links a{font-size:11px;color:#f0d17e;text-decoration:none;border:1px solid #607981;border-radius:4px;padding:6px 10px;background:#142228}
+</style>
+</head>
+<body>
+<header><h1>★ SUPER MODERN WAR — MAP EDITOR</h1><small>SCENARIO DESIGN SYSTEM / BUILD 0.9.0 / 20 × 14 HEX</small><nav class="pwa-links"><a href="./index.html">⌂ HUB</a><a href="./game.html">GAME</a></nav></header>
+<main>
+ <section id="mapWrap"><canvas id="map"></canvas></section>
+ <aside>
+  <section class="panel">
+   <h2>EDIT TOOLS / 編集ツール</h2>
+   <div class="tools">
+    <button class="tool active" data-tool="plain">平原</button><button class="tool" data-tool="forest">森林</button>
+    <button class="tool" data-tool="mountain">山岳</button><button class="tool" data-tool="sea">海洋</button>
+    <button class="tool" data-tool="city">都市配置</button><button class="tool" data-tool="airport">空港配置</button>
+    <button class="tool" data-tool="unit">部隊配置</button><button class="tool" data-tool="erase">消去</button>
+   </div>
+   <label>施設の所有者</label><select id="owner"><option value="NEUTRAL">中立</option><option value="BLUE">青軍</option><option value="RED">赤軍</option></select>
+   <label>配置する部隊</label><select id="unitKind"><option value="歩兵">歩兵</option><option value="戦車">戦車</option><option value="戦闘機">戦闘機</option></select>
+   <label>部隊の所属</label><select id="unitTeam"><option value="BLUE">青軍</option><option value="RED">赤軍</option></select>
+   <div id="status">ヘックスをタップして地形や部隊を配置してください。</div>
+  </section>
+  <section class="panel">
+   <h2>SCENARIO SETTINGS</h2>
+   <label>シナリオ名</label><input id="scenarioName" value="My Custom Scenario" maxlength="40">
+   <div class="row"><div><label>青軍初期資金</label><input id="blueFunds" type="number" min="0" step="500" value="12500"></div><div><label>赤軍初期資金</label><input id="redFunds" type="number" min="0" step="500" value="7500"></div></div>
+   <div class="stats" id="counts">BLUE 0 / RED 0 / CITIES 0 / AIRPORTS 0</div>
+  </section>
+  <section class="panel">
+   <h2>MAP DATA</h2>
+   <div class="row"><button id="clearBtn" class="warn">マップ初期化</button><button id="sampleBtn">サンプル配置</button></div>
+   <div class="row" style="margin-top:7px"><button id="saveBtn">EDITOR SAVE</button><button id="loadBtn">EDITOR LOAD</button></div>
+   <button id="exportBtn" class="primary" style="margin-top:7px">EXPORT SCENARIO / ゲーム用出力</button>
+   <button id="importBtn" style="margin-top:7px">IMPORT EDITOR DATA</button>
+   <input id="fileInput" type="file" accept=".json,application/json" hidden>
+   <p class="note">EXPORTしたJSONをゲーム本体Ver.0.8の「LOAD MAP SCENARIO」から読み込むと、このマップで新しいゲームを始められます。編集データはこの画面内にも保存できます。</p>
+  </section>
+ </aside>
+</main>
+<script>
+(()=>{
+const COLS=20,ROWS=14,SQ=Math.sqrt(3),canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),wrap=document.getElementById('mapWrap');
+const colors={plain:'#718b58',forest:'#315c45',mountain:'#85877c',sea:'#315f79'};
+const names={plain:'平原',forest:'森林',mountain:'山岳',sea:'海洋'};
+let terrain=[],facilities=[],units=[],tool='plain',W=0,H=0,rad=19,scale=1,ox=0,oy=0;
+const key=(c,r)=>r*COLS+c;
+const axial=(c,r)=>({q:c-Math.floor(r/2),r});
+function center(c,r){const a=axial(c,r);return{x:rad*SQ*(a.q+a.r/2),y:rad*1.5*a.r};}
+function poly(x,y,r){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30),px=x+r*Math.cos(a),py=y+r*Math.sin(a);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();}
+function point(c,r){const p=center(c,r);return{x:ox+p.x*scale,y:oy+p.y*scale};}
+function fit(){const dpr=Math.min(devicePixelRatio||1,2),b=wrap.getBoundingClientRect();W=b.width;H=b.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);const mw=SQ*rad*(COLS+0.5),mh=rad*1.5*(ROWS-1)+2*rad;scale=Math.min((W-20)/mw,(H-20)/mh);ox=(W-mw*scale)/2+SQ*rad*.5*scale;oy=(H-mh*scale)/2+rad*scale;draw();}
+function draw(){
+ if(!W||!H)return;ctx.clearRect(0,0,W,H);ctx.fillStyle='#173238';ctx.fillRect(0,0,W,H);
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+  const p=point(c,r),t=terrain[key(c,r)];poly(p.x,p.y,rad*scale*.97);ctx.fillStyle=colors[t];ctx.fill();ctx.strokeStyle='#243e3d';ctx.lineWidth=1;ctx.stroke();
+  if(t==='forest'){ctx.fillStyle='#214a39';for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(p.x+k*rad*scale*.35,p.y-rad*scale*.28);ctx.lineTo(p.x+(k*.35-.2)*rad*scale,p.y+rad*scale*.2);ctx.lineTo(p.x+(k*.35+.2)*rad*scale,p.y+rad*scale*.2);ctx.fill();}}
+  if(t==='mountain'){ctx.fillStyle='#d0d2c5';ctx.beginPath();ctx.moveTo(p.x-rad*scale*.5,p.y+rad*scale*.3);ctx.lineTo(p.x,p.y-rad*scale*.55);ctx.lineTo(p.x+rad*scale*.5,p.y+rad*scale*.3);ctx.fill();}
+  if(t==='sea'){ctx.strokeStyle='#9fc2d0';for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(p.x-rad*scale*.35,p.y+k*4*scale);ctx.lineTo(p.x+rad*scale*.35,p.y+k*4*scale);ctx.stroke();}}
+  const f=facilities.find(x=>x.c===c&&x.r===r);
+  if(f){ctx.strokeStyle=f.owner==='BLUE'?'#80caff':f.owner==='RED'?'#ff8b7d':'#f2d58a';ctx.lineWidth=2;poly(p.x,p.y,rad*scale*.92);ctx.stroke();ctx.fillStyle='#f3dfb2';ctx.font=`bold ${Math.max(8,rad*scale*.5)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.kind==='city'?'▦':'✈',p.x,p.y);}
+  const u=units.find(x=>x.c===c&&x.r===r);
+  if(u){ctx.beginPath();ctx.arc(p.x,p.y,rad*scale*.42,0,Math.PI*2);ctx.fillStyle=u.team==='BLUE'?'#236eae':'#a83e38';ctx.fill();ctx.strokeStyle='#e8e5d7';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='white';ctx.font=`bold ${Math.max(9,rad*scale*.5)}px sans-serif`;ctx.fillText(u.kind==='戦車'?'T':u.kind==='歩兵'?'I':'F',p.x,p.y);}
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.font='8px monospace';ctx.textAlign='left';ctx.fillText(`${c+1},${r+1}`,p.x-rad*scale*.75,p.y+rad*scale*.78);
+ }
+ updateCounts();
+}
+function updateCounts(){document.getElementById('counts').textContent=`BLUE ${units.filter(u=>u.team==='BLUE').length} / RED ${units.filter(u=>u.team==='RED').length} / CITIES ${facilities.filter(f=>f.kind==='city').length} / AIRPORTS ${facilities.filter(f=>f.kind==='airport').length}`;}
+function resetMap(){terrain=Array(COLS*ROWS).fill('plain');for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(r<2||r>11)terrain[key(c,r)]='sea';facilities=[];units=[];draw();}
+function sample(){resetMap();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if((c===5&&r>2&&r<11)||(c===6&&r>4&&r<9))terrain[key(c,r)]='forest';if((c===9&&r>2&&r<6)||(c===10&&r>3&&r<7))terrain[key(c,r)]='mountain';}
+facilities.push({id:'city-blue',name:'西部都市',kind:'city',c:3,r:5,owner:'BLUE'},{id:'city-mid',name:'中央都市',kind:'city',c:10,r:7,owner:'NEUTRAL'},{id:'city-red',name:'東部都市',kind:'city',c:16,r:5,owner:'RED'},{id:'air-blue',name:'西部空港',kind:'airport',c:3,r:9,owner:'BLUE'},{id:'air-red',name:'東部空港',kind:'airport',c:16,r:9,owner:'RED'});
+const put=(id,kind,team,c,r)=>units.push({id,name:`${team==='BLUE'?'青軍':'赤軍'}${kind}`,kind,team,hp:10,move:kind==='戦車'?4:kind==='歩兵'?3:7,c,r,symbol:kind==='戦車'?'T':kind==='歩兵'?'I':'F',moved:false,attacked:false});
+put(1,'戦車','BLUE',2,7);put(2,'歩兵','BLUE',4,9);put(3,'戦闘機','BLUE',1,8);put(4,'戦車','RED',17,7);put(5,'歩兵','RED',15,9);put(6,'戦闘機','RED',18,8);draw();}
+function nearestCell(x,y){let best=null,dist=Infinity;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p=point(c,r),d=(p.x-x)**2+(p.y-y)**2;if(d<dist){dist=d;best={c,r};}}return dist<(rad*scale*1.05)**2?best:null;}
+function edit(c,r){
+ const i=key(c,r),f=facilities.findIndex(x=>x.c===c&&x.r===r),u=units.findIndex(x=>x.c===c&&x.r===r);
+ if(['plain','forest','mountain','sea'].includes(tool)){terrain[i]=tool;if(f>=0)facilities.splice(f,1);document.getElementById('status').textContent=`${c+1},${r+1} を${names[tool]}に変更`;}
+ else if(tool==='city'||tool==='airport'){
+  if(f>=0)facilities.splice(f,1);terrain[i]='plain';
+  facilities.push({id:`${tool}-${Date.now()}-${c}-${r}`,name:tool==='city'?'新設都市':'新設空港',kind:tool,c,r,owner:document.getElementById('owner').value});
+  document.getElementById('status').textContent=`${tool==='city'?'都市':'空港'}を配置しました。`;
+ }else if(tool==='unit'){
+  if(u>=0){document.getElementById('status').textContent='このヘックスには既に部隊があります。';return;}
+  const kind=document.getElementById('unitKind').value,team=document.getElementById('unitTeam').value;
+  if(terrain[i]==='sea'&&kind!=='戦闘機'){document.getElementById('status').textContent='歩兵・戦車は海洋に配置できません。';return;}
+  units.push({id:Math.max(0,...units.map(x=>x.id))+1,name:`${team==='BLUE'?'青軍':'赤軍'}${kind}`,kind,team,hp:10,move:kind==='戦車'?4:kind==='歩兵'?3:7,c,r,symbol:kind==='戦車'?'T':kind==='歩兵'?'I':'F',moved:false,attacked:false});
+  document.getElementById('status').textContent=`${team==='BLUE'?'青軍':'赤軍'}${kind}を配置しました。`;
+ }else if(tool==='erase'){
+  if(u>=0)units.splice(u,1);if(f>=0)facilities.splice(f,1);document.getElementById('status').textContent='部隊・施設を消去しました。';
+ }
+ draw();
+}
+canvas.addEventListener('pointerdown',e=>{const b=canvas.getBoundingClientRect(),p=nearestCell(e.clientX-b.left,e.clientY-b.top);if(p)edit(p.c,p.r);});
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));b.classList.add('active');tool=b.dataset.tool;}));
+function scenario(){return {format:'SMW_SCENARIO_V1',version:1,name:document.getElementById('scenarioName').value||'Custom Scenario',cols:COLS,rows:ROWS,terrain:[...terrain],facilities:JSON.parse(JSON.stringify(facilities)),units:JSON.parse(JSON.stringify(units)),blueFunds:Math.max(0,Number(document.getElementById('blueFunds').value)||0),redFunds:Math.max(0,Number(document.getElementById('redFunds').value)||0)};}
+function download(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+document.getElementById('exportBtn').onclick=()=>download(scenario(),(document.getElementById('scenarioName').value||'scenario').replace(/[^\w\-ぁ-んァ-ヶ一-龠]/g,'_')+'.json');
+document.getElementById('saveBtn').onclick=()=>{try{localStorage.setItem('SMW_MAP_EDITOR_V08',JSON.stringify(scenario()));document.getElementById('status').textContent='エディターデータをこのブラウザに保存しました。';}catch(e){document.getElementById('status').textContent='保存できません。EXPORTをご利用ください。';}};
+document.getElementById('loadBtn').onclick=()=>{try{const d=JSON.parse(localStorage.getItem('SMW_MAP_EDITOR_V08'));if(!d)throw 0;apply(d);}catch(e){document.getElementById('status').textContent='保存データがありません。';}};
+document.getElementById('importBtn').onclick=()=>document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{apply(JSON.parse(r.result));}catch(err){document.getElementById('status').textContent='JSONを読み込めませんでした。';}};r.readAsText(f);e.target.value='';};
+function apply(d){if(!d||d.format!=='SMW_SCENARIO_V1'||d.cols!==COLS||d.rows!==ROWS||!Array.isArray(d.terrain)||d.terrain.length!==COLS*ROWS)throw Error('invalid');terrain=[...d.terrain];facilities=JSON.parse(JSON.stringify(d.facilities||[]));units=JSON.parse(JSON.stringify(d.units||[]));document.getElementById('scenarioName').value=d.name||'Imported Scenario';document.getElementById('blueFunds').value=d.blueFunds??12500;document.getElementById('redFunds').value=d.redFunds??7500;draw();document.getElementById('status').textContent='マップを読み込みました。';}
+document.getElementById('clearBtn').onclick=()=>{if(confirm('マップを初期化しますか？'))resetMap();};
+document.getElementById('sampleBtn').onclick=sample;
+function resetMap(){terrain.fill('plain');for(let r=0;r<ROWS;r++)if(r<2||r>11)for(let c=0;c<COLS;c++)terrain[key(c,r)]='sea';facilities=[];units=[];draw();}
+terrain=Array(COLS*ROWS).fill('plain');for(let r=0;r<ROWS;r++)if(r<2||r>11)for(let c=0;c<COLS;c++)terrain[key(c,r)]='sea';sample();
+window.addEventListener('resize',fit);fit();
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script>
+</body></html>
